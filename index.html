@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMORCE Script Loader</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+        
+        :root {
+            --primary: 168 85 247;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .logo-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .card {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 25px 50px -12px rgb(168 85 247 / 0.25);
+        }
+
+        .script-code {
+            font-family: ui-monospace, monospace;
+            background: #0a0a0a;
+        }
+
+        .glow-purple {
+            text-shadow: 0 0 25px rgb(168 85 247);
+        }
+
+        /* Background Layer */
+        #background-layer {
+            position: fixed;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            opacity: 0.25;
+            z-index: -1;
+            transition: all 0.6s ease;
+        }
+
+        /* Loading Screen */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: #09090b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.8s ease;
+        }
+
+        .loader-content {
+            text-align: center;
+        }
+
+        .emorce-logo {
+            font-size: 5rem;
+            font-weight: 700;
+            letter-spacing: -6px;
+            background: linear-gradient(90deg, #a855f7, #c026d3, #db2777);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: logoPulse 2s infinite alternate;
+        }
+
+        @keyframes logoPulse {
+            from { opacity: 0.7; transform: scale(0.92); }
+            to { opacity: 1; transform: scale(1.08); }
+        }
+
+        .loading-bar {
+            width: 320px;
+            height: 5px;
+            background: #27272a;
+            border-radius: 9999px;
+            overflow: hidden;
+            margin: 40px auto;
+        }
+
+        .loading-progress {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #a855f7, #db2777);
+            animation: loading 2.8s infinite ease-in-out;
+        }
+
+        @keyframes loading {
+            0% { width: 0%; }
+            50% { width: 100%; }
+            100% { width: 0%; }
+        }
+
+        .modal {
+            animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes modalPop {
+            from {
+                opacity: 0;
+                transform: scale(0.7) translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200 min-h-screen overflow-hidden relative">
+
+    <!-- BACKGROUND LAYER -->
+    <div id="background-layer"></div>
+
+    <!-- LOADING SCREEN -->
+    <div id="loader">
+        <div class="loader-content">
+            <div class="flex items-center justify-center gap-4 mb-8">
+                <div class="w-14 h-14 bg-gradient-to-br from-purple-600 via-fuchsia-600 to-pink-600 rounded-3xl flex items-center justify-center text-white text-4xl font-black logo-font shadow-2xl">E</div>
+                <span class="emorce-logo logo-font tracking-[-4px]">EMORCE</span>
+            </div>
+            <p class="text-purple-400 font-semibold tracking-[3px] text-lg mb-2">SCRIPT LOADER</p>
+            <p class="text-zinc-500 text-sm">v2.1 • Built for roblox alt</p>
+            
+            <div class="loading-bar">
+                <div class="loading-progress"></div>
+            </div>
+            
+            <p class="text-zinc-400 text-sm font-medium">Initializing your personal script vault...</p>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto relative z-10">
+        <!-- HEADER -->
+        <header class="border-b border-zinc-800 bg-zinc-950/90 backdrop-blur-2xl sticky top-0 z-50">
+            <div class="px-8 py-5 flex items-center justify-between">
+                <div class="flex items-center gap-x-4">
+                    <div class="w-11 h-11 bg-gradient-to-br from-purple-600 via-pink-600 to-rose-600 rounded-3xl flex items-center justify-center text-white font-black text-4xl logo-font shadow-xl">E</div>
+                    <div>
+                        <span class="text-4xl font-bold tracking-tighter logo-font text-white">EMORCE</span>
+                        <span class="text-purple-400 text-sm ml-1.5 font-mono">SCRIPT LOADER</span>
+                    </div>
+                </div>
+                
+                <nav class="flex items-center gap-x-10 text-base">
+                    <a href="#" onclick="showTab(0)" class="tab-link text-white font-semibold flex items-center gap-x-2 active">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <span>Browse</span>
+                    </a>
+                    <a href="#" onclick="showTab(1)" class="tab-link text-zinc-400 hover:text-white font-semibold flex items-center gap-x-2">
+                        <i class="fa-solid fa-book-open"></i>
+                        <span>My Library</span>
+                    </a>
+                    <a href="#" onclick="showTab(2)" class="tab-link text-zinc-400 hover:text-white font-semibold flex items-center gap-x-2">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>New Script</span>
+                    </a>
+                    <a href="#" onclick="showTab(3)" class="tab-link text-zinc-400 hover:text-white font-semibold flex items-center gap-x-2">
+                        <i class="fa-solid fa-image"></i>
+                        <span>Background</span>
+                    </a>
+                </nav>
+
+                <div class="flex items-center gap-x-5">
+                    <button onclick="toggleDarkMode()" class="p-3 rounded-2xl hover:bg-zinc-900 text-zinc-400 hover:text-white transition-colors">
+                        <i class="fa-solid fa-moon"></i>
+                    </button>
+                    <button onclick="openSettingsModal()" class="p-3 rounded-2xl hover:bg-zinc-900 text-zinc-400 hover:text-white transition-colors">
+                        <i class="fa-solid fa-gear"></i>
+                    </button>
+                    <div class="flex items-center gap-x-3 bg-zinc-900 px-5 py-2.5 rounded-3xl border border-purple-500/30">
+                        <div class="w-8 h-8 bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center text-xs font-bold">RA</div>
+                        <div>
+                            <div class="text-sm font-medium">roblox alt</div>
+                            <div class="text-[10px] text-emerald-400 -mt-0.5">Premium • Level 69</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT -->
+        <div class="p-8">
+            <!-- BROWSE TAB -->
+            <div id="tab-0" class="tab-content">
+                <div class="flex justify-between items-end mb-8">
+                    <div>
+                        <h1 class="text-5xl font-bold tracking-tighter logo-font text-white">Browse Scripts</h1>
+                        <p class="text-zinc-400 mt-2 text-lg">Discover & save the best Roblox scripts from the Emorce community</p>
+                    </div>
+                    
+                    <div class="flex items-center gap-x-4">
+                        <div class="relative w-[420px]">
+                            <input id="search-input" 
+                                   onkeyup="filterScripts()"
+                                   type="text" 
+                                   placeholder="Search by name, author or keyword..." 
+                                   class="w-full bg-zinc-900 border border-zinc-700 focus:border-purple-500 rounded-3xl px-7 py-4 text-base outline-none placeholder-zinc-500">
+                            <i class="fa-solid fa-magnifying-glass absolute right-7 top-1/2 -translate-y-1/2 text-zinc-500"></i>
+                        </div>
+                        
+                        <select id="category-filter" onchange="filterScripts()" 
+                                class="bg-zinc-900 border border-zinc-700 rounded-3xl px-7 py-4 text-base outline-none">
+                            <option value="">All Categories</option>
+                            <option value="Universal">Universal</option>
+                            <option value="Utility">Utility</option>
+                            <option value="Hub">Hub</option>
+                            <option value="Performance">Performance</option>
+                            <option value="Exploit">Exploit</option>
+                        </select>
+                        
+                        <button onclick="toggleFeatured()" 
+                                id="featured-btn"
+                                class="flex items-center gap-x-3 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-3xl px-7 py-4 text-base font-medium">
+                            <i class="fa-solid fa-star text-yellow-400"></i>
+                            <span>Featured</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="scripts-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                    <!-- JS POPULATED -->
+                </div>
+            </div>
+
+            <!-- MY LIBRARY TAB -->
+            <div id="tab-1" class="tab-content hidden">
+                <div class="flex justify-between items-center mb-8">
+                    <h1 class="text-5xl font-bold tracking-tighter logo-font">My Library</h1>
+                    <button onclick="clearLibrary()" 
+                            class="text-red-400 hover:text-red-500 flex items-center gap-x-2 text-sm">
+                        <i class="fa-solid fa-trash"></i>
+                        <span>Clear All</span>
+                    </button>
+                </div>
+                <div id="library-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                    <!-- JS POPULATED -->
+                </div>
+            </div>
+
+            <!-- NEW SCRIPT TAB -->
+            <div id="tab-2" class="tab-content hidden">
+                <div class="max-w-4xl mx-auto">
+                    <h1 class="text-5xl font-bold tracking-tighter logo-font mb-8">Create New Script</h1>
+                    
+                    <div class="bg-zinc-900 rounded-3xl p-10 border border-purple-500/10">
+                        <div class="grid grid-cols-2 gap-8">
+                            <div>
+                                <label class="block text-sm font-medium mb-3 text-zinc-400">Script Title</label>
+                                <input id="new-name" type="text" 
+                                       class="w-full bg-zinc-950 border border-zinc-700 rounded-3xl px-7 py-5 outline-none focus:border-purple-500 text-lg"
+                                       placeholder="God Mode v2">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-3 text-zinc-400">Category</label>
+                                <select id="new-category" 
+                                        class="w-full bg-zinc-950 border border-zinc-700 rounded-3xl px-7 py-5 outline-none focus:border-purple-500 text-lg">
+                                    <option value="Universal">Universal</option>
+                                    <option value="Utility">Utility</option>
+                                    <option value="Hub">Hub</option>
+                                    <option value="Performance">Performance</option>
+                                    <option value="Exploit">Exploit</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-8">
+                            <label class="block text-sm font-medium mb-3 text-zinc-400">Lua / Script Code</label>
+                            <textarea id="new-code" rows="18"
+                                class="w-full bg-zinc-950 border border-zinc-700 rounded-3xl p-8 font-mono text-sm text-emerald-300 outline-none focus:border-purple-500 resize-none leading-relaxed"></textarea>
+                        </div>
+                        
+                        <div class="mt-10 flex gap-4">
+                            <button onclick="saveNewScript()" 
+                                    class="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:brightness-110 transition-all py-7 rounded-3xl font-bold text-xl shadow-lg shadow-purple-500/30">
+                                💾 SAVE TO LIBRARY
+                            </button>
+                            <button onclick="showTab(0)" 
+                                    class="flex-1 bg-zinc-800 hover:bg-zinc-700 transition-all py-7 rounded-3xl font-bold text-xl">
+                                CANCEL
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BACKGROUND TAB -->
+            <div id="tab-3" class="tab-content hidden">
+                <div class="max-w-2xl mx-auto bg-zinc-900 rounded-3xl p-12 border border-purple-500/10">
+                    <h1 class="text-5xl font-bold tracking-tighter logo-font mb-4">Custom Background</h1>
+                    <p class="text-zinc-400 mb-10">Set a GIF or image URL to personalize your Emorce Loader</p>
+                    
+                    <div class="space-y-8">
+                        <div>
+                            <label class="block text-zinc-400 mb-3">Background URL (GIF / PNG / JPG)</label>
+                            <input id="bg-url-input" type="text" 
+                                   class="w-full bg-zinc-950 border border-zinc-700 rounded-3xl px-7 py-5 outline-none focus:border-purple-500"
+                                   placeholder="https://i.imgur.com/yourgif.gif">
+                        </div>
+                        
+                        <div class="flex gap-4">
+                            <button onclick="applyBackground()" 
+                                    class="flex-1 py-6 bg-purple-600 hover:bg-purple-700 rounded-3xl font-semibold text-lg">
+                                Apply Background
+                            </button>
+                            <button onclick="resetBackground()" 
+                                    class="flex-1 py-6 bg-zinc-800 hover:bg-zinc-700 rounded-3xl font-semibold text-lg">
+                                Reset to Default
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="bg-preview" class="mt-10 h-64 rounded-3xl border border-dashed border-zinc-700 flex items-center justify-center text-zinc-500 overflow-hidden">
+                        Preview will appear here
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT VIEW MODAL -->
+    <div id="script-modal" class="hidden fixed inset-0 bg-black/90 backdrop-blur-2xl z-[100] flex items-center justify-center p-6">
+        <div class="bg-zinc-900 w-full max-w-4xl rounded-3xl overflow-hidden border border-purple-500/30 modal">
+            <div class="px-8 py-6 border-b border-zinc-700 flex items-start justify-between">
+                <div>
+                    <div id="modal-title" class="text-3xl font-bold"></div>
+                    <div id="modal-meta" class="text-zinc-400 text-sm mt-1"></div>
+                </div>
+                <button onclick="closeModal()" class="text-4xl text-zinc-400 hover:text-white leading-none">×</button>
+            </div>
+            
+            <div id="modal-code" class="script-code p-8 max-h-[55vh] overflow-auto text-sm leading-relaxed font-light"></div>
+            
+            <div class="p-6 border-t border-zinc-700 bg-zinc-950 flex justify-between items-center">
+                <div class="flex items-center gap-x-8 text-sm">
+                    <div class="flex items-center gap-x-2">
+                        <i class="fa-solid fa-user text-purple-400"></i>
+                        <span id="modal-author"></span>
+                    </div>
+                    <div class="flex items-center gap-x-2">
+                        <i class="fa-solid fa-clock text-purple-400"></i>
+                        <span id="modal-time"></span>
+                    </div>
+                </div>
+                
+                <div class="flex gap-x-4">
+                    <button onclick="copyScript()" 
+                            class="px-10 py-5 bg-zinc-800 hover:bg-zinc-700 rounded-3xl flex items-center gap-x-3 font-medium">
+                        <i class="fa-solid fa-copy"></i>
+                        <span>COPY CODE</span>
+                    </button>
+                    <button onclick="addToLibraryFromModal()" 
+                            class="px-10 py-5 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:brightness-110 rounded-3xl flex items-center gap-x-3 font-medium">
+                        <i class="fa-solid fa-download"></i>
+                        <span>SAVE TO LIBRARY</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settings-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-xl z-[110] flex items-center justify-center">
+        <div class="bg-zinc-900 rounded-3xl w-full max-w-md p-8 modal">
+            <h2 class="text-2xl font-bold mb-8">Emorce Settings</h2>
+            <div class="space-y-6">
+                <div>
+                    <label class="text-sm text-zinc-400">Background Opacity</label>
+                    <input type="range" id="opacity-slider" min="10" max="60" value="25" 
+                           oninput="updateBackgroundOpacity(this.value)" class="w-full accent-purple-500">
+                    <div class="text-xs text-zinc-500 flex justify-between">
+                        <span>Subtle</span>
+                        <span>Strong</span>
+                    </div>
+                </div>
+            </div>
+            <button onclick="closeSettingsModal()" 
+                    class="mt-10 w-full py-5 bg-zinc-800 hover:bg-zinc-700 rounded-3xl">Close</button>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="hidden fixed bottom-8 right-8 bg-zinc-900 border-l-4 border-purple-500 text-white px-8 py-5 rounded-3xl flex items-center gap-x-4 shadow-2xl">
+        <i id="toast-icon" class="fa-solid fa-check-circle text-purple-400"></i>
+        <span id="toast-text" class="font-medium"></span>
+    </div>
+
+    <script>
+        // ==================== DATA ====================
+        let scripts = [
+            {
+                id: 1,
+                title: "Test 2.0",
+                code: 'print("gay bro")',
+                category: "Universal",
+                author: "zaxv3",
+                time: "9d ago",
+                likes: 3,
+                featured: false
+            },
+            {
+                id: 2,
+                title: "Infinite Yield",
+                code: `-- INFINITE YIELD ADMIN\nloadstring(game:HttpGet('https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source'))()`,
+                category: "Universal",
+                author: "lead",
+                time: "11d ago",
+                likes: 1240,
+                featured: true
+            },
+            {
+                id: 3,
+                title: "ZAXV3 Apex Performance",
+                code: `-- ZAXV3 APEX PERFORMANCE & NETWORK OVERHAUL\n-- Engine Decimation & FFlag Injection System - TSB Edition`,
+                category: "Performance",
+                author: "zaxv3",
+                time: "13d ago",
+                likes: 89,
+                featured: true
+            },
+            {
+                id: 4,
+                title: "Free Rainbow Mode + Custom Looks",
+                code: `loadstring(game:HttpGet("https://raw.githubusercontent.com/cat-color-roblox/script/refs/heads/main/script.txt", true))()`,
+                category: "Utility",
+                author: "darknfufus3",
+                time: "14d ago",
+                likes: 67,
+                featured: false
+            },
+            {
+                id: 5,
+                title: "Aesthetic Hub",
+                code: `loadstring(game:HttpGet("https://gist.githubusercontent.com/darknfufus/..."))()`,
+                category: "Hub",
+                author: "darknfufus3",
+                time: "14d ago",
+                likes: 231,
+                featured: true
+            },
+            {
+                id: 6,
+                title: "Revenant (TSB SCRIPT)",
+                code: `loadstring(game:HttpGet("https://raw.githubusercontent.com/.../revenant.tsb"))()`,
+                category: "Universal",
+                author: "zaxv3",
+                time: "14d ago",
+                likes: 156,
+                featured: true
+            },
+            {
+                id: 7,
+                title: "Metin2 Auto Farm",
+                code: `-- Metin2 Ruby / Sapphire Farm Bot\n-- Auto collect + sell`,
+                category: "Exploit",
+                author: "metin2ruby",
+                time: "2d ago",
+                likes: 45,
+                featured: false
+            },
+            {
+                id: 8,
+                title: "Emorce Universal Hub",
+                code: `loadstring(game:HttpGet("https://emorce.gg/hub.lua"))()`,
+                category: "Hub",
+                author: "emorce",
+                time: "1d ago",
+                likes: 892,
+                featured: true
+            }
+        ];
+
+        let myLibrary = [];
+        let currentScript = null;
+        let isFeaturedOnly = false;
+        let currentBgOpacity = 25;
+
+        // ==================== STORAGE ====================
+        function loadFromStorage() {
+            const savedLibrary = localStorage.getItem('emorce_library');
+            if (savedLibrary) myLibrary = JSON.parse(savedLibrary);
+            
+            const savedBg = localStorage.getItem('emorce_background');
+            if (savedBg) {
+                document.getElementById('background-layer').style.backgroundImage = `url('${savedBg}')`;
+            }
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('emorce_library', JSON.stringify(myLibrary));
+        }
+
+        function saveBackground(url) {
+            localStorage.setItem('emorce_background', url);
+        }
+
+        // ==================== RENDER FUNCTIONS ====================
+        function renderScripts(filteredScripts) {
+            const grid = document.getElementById('scripts-grid');
+            grid.innerHTML = '';
+            
+            filteredScripts.forEach(script => {
+                const cardHTML = `
+                    <div onclick="viewScript(${script.id})" class="card bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden cursor-pointer group">
+                        <div class="p-7">
+                            ${script.featured ? `<div class="inline-flex items-center gap-1 text-yellow-400 text-xs mb-4"><i class="fa-solid fa-star"></i> FEATURED</div>` : ''}
+                            <div class="font-bold text-2xl mb-5 group-hover:text-purple-400 transition-colors">${script.title}</div>
+                            
+                            <div class="bg-black/70 rounded-2xl p-5 font-mono text-xs text-emerald-400 h-32 overflow-hidden mb-6 leading-relaxed">
+                                ${script.code.length > 160 ? script.code.substring(0, 160) + '...' : script.code}
+                            </div>
+                            
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="bg-purple-900/60 text-purple-300 px-5 py-2 rounded-3xl">${script.category}</span>
+                                <span class="text-zinc-500">${script.time}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="px-7 py-5 border-t border-zinc-800 flex items-center justify-between text-xs text-zinc-400">
+                            <div class="flex items-center gap-x-2">
+                                👤 ${script.author}
+                            </div>
+                            <div>❤️ ${script.likes}</div>
+                        </div>
+                    </div>
+                `;
+                grid.innerHTML += cardHTML;
+            });
+        }
+
+        function renderLibrary() {
+            const grid = document.getElementById('library-grid');
+            grid.innerHTML = '';
+            
+            if (myLibrary.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-3 py-28 text-center">
+                        <div class="mx-auto w-28 h-28 bg-zinc-800 rounded-full flex items-center justify-center mb-8">
+                            <i class="fa-solid fa-book text-6xl text-zinc-600"></i>
+                        </div>
+                        <h3 class="text-3xl font-medium">Your library is empty</h3>
+                        <p class="text-zinc-500 mt-4 max-w-xs mx-auto">Browse scripts and save them here for quick access</p>
+                        <button onclick="showTab(0)" class="mt-10 px-10 py-5 bg-purple-600 rounded-3xl text-lg font-semibold">Browse Now</button>
+                    </div>`;
+                return;
+            }
+            
+            myLibrary.forEach((script, index) => {
+                const html = `
+                    <div class="card bg-zinc-900 border border-zinc-700 rounded-3xl overflow-hidden">
+                        <div class="p-7">
+                            <div class="flex justify-between items-start">
+                                <div class="font-bold text-xl">${script.title}</div>
+                                <button onclick="deleteFromLibrary(${index}); event.stopImmediatePropagation()" class="text-red-400 hover:text-red-500 text-xl">🗑</button>
+                            </div>
+                            <div class="mt-6 bg-black/60 rounded-2xl p-6 font-mono text-xs text-emerald-300 h-40 overflow-hidden">
+                                ${script.code.substring(0, 220)}${script.code.length > 220 ? '...' : ''}
+                            </div>
+                        </div>
+                        <div class="px-7 py-6 border-t border-zinc-700 flex gap-4">
+                            <button onclick="viewLibraryScript(${index});event.stopImmediatePropagation()" 
+                                    class="flex-1 py-4 bg-zinc-800 hover:bg-zinc-700 rounded-3xl text-sm font-medium">VIEW</button>
+                            <button onclick="copyLibraryScript(${index});event.stopImmediatePropagation()" 
+                                    class="flex-1 py-4 bg-emerald-600 hover:bg-emerald-700 rounded-3xl text-sm font-medium">COPY</button>
+                        </div>
+                    </div>`;
+                grid.innerHTML += html;
+            });
+        }
+
+        // ==================== MODALS & ACTIONS ====================
+        function viewScript(id) {
+            currentScript = scripts.find(s => s.id === id);
+            if (!currentScript) return;
+            
+            document.getElementById('modal-title').textContent = currentScript.title;
+            document.getElementById('modal-code').innerHTML = `<pre class="whitespace-pre-wrap text-emerald-200">${currentScript.code}</pre>`;
+            document.getElementById('modal-author').textContent = currentScript.author;
+            document.getElementById('modal-time').textContent = currentScript.time;
+            document.getElementById('modal-meta').innerHTML = `<span class="bg-purple-900 px-4 py-1 rounded-3xl text-xs">${currentScript.category}</span>`;
+            
+            const modal = document.getElementById('script-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function viewLibraryScript(index) {
+            currentScript = myLibrary[index];
+            document.getElementById('modal-title').textContent = currentScript.title;
+            document.getElementById('modal-code').innerHTML = `<pre class="whitespace-pre-wrap text-emerald-200">${currentScript.code}</pre>`;
+            document.getElementById('modal-author').textContent = "You";
+            document.getElementById('modal-time').textContent = "Saved";
+            document.getElementById('modal-meta').innerHTML = `<span class="bg-emerald-900 px-4 py-1 rounded-3xl text-xs">${currentScript.category}</span>`;
+            
+            const modal = document.getElementById('script-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('script-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyScript() {
+            if (!currentScript) return;
+            navigator.clipboard.writeText(currentScript.code).then(() => {
+                showToast("✅ Code copied to clipboard");
+            });
+        }
+
+        function copyLibraryScript(index) {
+            navigator.clipboard.writeText(myLibrary[index].code).then(() => {
+                showToast("✅ Code copied!");
+            });
+        }
+
+        function addToLibraryFromModal() {
+            if (!currentScript) return;
+            if (myLibrary.find(s => s.id === currentScript.id)) {
+                showToast("Already in library", true);
+                return;
+            }
+            myLibrary.unshift({...currentScript});
+            saveToStorage();
+            renderLibrary();
+            showToast("💾 Script saved to library");
+            closeModal();
+        }
+
+        function saveNewScript() {
+            const name = document.getElementById('new-name').value.trim();
+            const code = document.getElementById('new-code').value.trim();
+            const category = document.getElementById('new-category').value;
+            
+            if (!name || !code) {
+                showToast("Title and code are required", true);
+                return;
+            }
+            
+            const newScript = {
+                id: Date.now(),
+                title: name,
+                code: code,
+                category: category,
+                author: "You",
+                time: "Just now",
+                likes: 0,
+                featured: false
+            };
+            
+            myLibrary.unshift(newScript);
+            saveToStorage();
+            renderLibrary();
+            
+            document.getElementById('new-name').value = '';
+            document.getElementById('new-code').value = '';
+            
+            showToast("✅ New script saved!");
+            showTab(1);
+        }
+
+        function deleteFromLibrary(index) {
+            if (confirm("Delete this script permanently?")) {
+                myLibrary.splice(index, 1);
+                saveToStorage();
+                renderLibrary();
+                showToast("🗑 Script removed");
+            }
+        }
+
+        function clearLibrary() {
+            if (confirm("Clear entire library? This cannot be undone.")) {
+                myLibrary = [];
+                saveToStorage();
+                renderLibrary();
+            }
+        }
+
+        function filterScripts() {
+            const term = document.getElementById('search-input').value.toLowerCase().trim();
+            const cat = document.getElementById('category-filter').value;
+            
+            let filtered = scripts.filter(s => {
+                const matchSearch = !term || 
+                    s.title.toLowerCase().includes(term) || 
+                    s.author.toLowerCase().includes(term) ||
+                    s.code.toLowerCase().includes(term);
+                const matchCat = !cat || s.category === cat;
+                const matchFeatured = !isFeaturedOnly || s.featured;
+                return matchSearch && matchCat && matchFeatured;
+            });
+            
+            renderScripts(filtered);
+        }
+
+        function toggleFeatured() {
+            isFeaturedOnly = !isFeaturedOnly;
+            const btn = document.getElementById('featured-btn');
+            if (isFeaturedOnly) {
+                btn.classList.add('bg-yellow-400', 'text-black');
+            } else {
+                btn.classList.remove('bg-yellow-400', 'text-black');
+            }
+            filterScripts();
+        }
+
+        function showTab(n) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
+            document.getElementById(`tab-${n}`).classList.remove('hidden');
+            
+            document.querySelectorAll('.tab-link').forEach((link, i) => {
+                if (i === n) {
+                    link.classList.add('active', 'text-white');
+                } else {
+                    link.classList.remove('active', 'text-white');
+                }
+            });
+            
+            if (n === 1) renderLibrary();
+        }
+
+        // ==================== BACKGROUND ====================
+        function applyBackground() {
+            const urlInput = document.getElementById('bg-url-input').value.trim();
+            if (!urlInput) {
+                showToast("Please enter a valid image or GIF URL", true);
+                return;
+            }
+            
+            const bgLayer = document.getElementById('background-layer');
+            bgLayer.style.backgroundImage = `url('${urlInput}')`;
+            saveBackground(urlInput);
+            
+            // Update preview
+            const preview = document.getElementById('bg-preview');
+            preview.innerHTML = `<img src="${urlInput}" class="max-h-full object-cover rounded-3xl">`;
+            
+            showToast("🌌 Background updated");
+        }
+
+        function resetBackground() {
+            document.getElementById('background-layer').style.backgroundImage = '';
+            localStorage.removeItem('emorce_background');
+            document.getElementById('bg-preview').innerHTML = 'Preview will appear here';
+            showToast("Background reset");
+        }
+
+        function updateBackgroundOpacity(val) {
+            currentBgOpacity = val;
+            document.getElementById('background-layer').style.opacity = (val / 100);
+        }
+
+        function openSettingsModal() {
+            document.getElementById('settings-modal').classList.remove('hidden');
+            document.getElementById('settings-modal').classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+            document.getElementById('settings-modal').classList.remove('flex');
+        }
+
+        // ==================== UTILITIES ====================
+        function toggleDarkMode() {
+            showToast("You're already in the deepest dark mode 🔥");
+        }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').innerHTML = message;
+            
+            if (isError) {
+                toast.style.borderColor = '#f87171';
+            } else {
+                toast.style.borderColor = '#a855f7';
+            }
+            
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // ==================== INIT ====================
+        function initialize() {
+            loadFromStorage();
+            
+            // Render everything
+            renderScripts(scripts);
+            renderLibrary();
+            
+            // Show first tab
+            showTab(0);
+            
+            // Keyboard support
+            document.addEventListener('keydown', (e) => {
+                if (e.key === '/' && document.activeElement.tagName !== "TEXTAREA" && document.activeElement.tagName !== "INPUT") {
+                    e.preventDefault();
+                    document.getElementById('search-input').focus();
+                }
+                if (e.key === "Escape") {
+                    const modals = document.querySelectorAll('#script-modal, #settings-modal');
+                    modals.forEach(m => {
+                        if (!m.classList.contains('hidden')) {
+                            m.classList.add('hidden');
+                            m.classList.remove('flex');
+                        }
+                    });
+                }
+            });
+            
+            console.log('%c🚀 EMORCE Script Loader v2.1 - Fully loaded for roblox alt', 'color:#c026d3; font-family:monospace; font-size:13px');
+        }
+
+        // Start with loading animation
+        window.onload = () => {
+            setTimeout(() => {
+                const loader = document.getElementById('loader');
+                loader.style.opacity = '0';
+                
+                setTimeout(() => {
+                    loader.style.display = 'none';
+                    initialize();
+                }, 900);
+            }, 2400);
+        };
+    </script>
+</body>
+</html>
